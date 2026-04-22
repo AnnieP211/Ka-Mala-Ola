@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ka Māla Ola — Native Roots Defense</title>
+  <style>
+    :root {
+      --bg-deep: #0c2b25;
+      --bg-mid: #165145;
+      --panel: rgba(8, 28, 24, 0.88);
+      --line: rgba(255, 255, 255, 0.12);
+      --text: #f7fff8;
+      --muted: #d1eee1;
+      --gold: #f4cf6d;
+      --grass-1: #7dc97d;
+      --grass-2: #5ea763;
+      --board-w: 900px;
+      --board-h: 500px;
+      --cell-w: 100px;
+      --cell-h: 100px;
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at top, rgba(255, 230, 152, 0.08), transparent 24%),
+        linear-gradient(180deg, #194f47 0%, #0b2723 100%);
+      color: var(--text);
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.18) 100%);
+    }
+
+    .hidden { display: none !important; }
+    .screen { min-height: 100vh; width: 100%; }
+
+    button {
+      font: inherit;
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(1px); }
+
+    .title-screen {
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
+
+    .title-wrap {
+      width: min(1180px, 100%);
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .hero-card,
+    .panel,
+    .topbar,
+    .sidebar,
+    .info-panel,
+    .legend-panel,
+    .modal-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-card {
+      position: relative;
+      min-height: 620px;
+      border-radius: 28px;
+      overflow: hidden;
+      padding: 20px;
+      background: linear-gradient(180deg, #215e59 0%, #113732 100%);
+    }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      height: 580px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: linear-gradient(180deg, #c8f2f7 0%, #77d5dc 30%, #2f7a70 100%);
+    }
+
+    .sun {
+      position: absolute;
+      top: 30px;
+      left: 50%;
+      width: 120px;
+      height: 120px;
+      margin-left: -60px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 246, 196, 0.95) 0%, rgba(255, 220, 112, 0.92) 52%, rgba(255, 220, 112, 0) 72%);
+      animation: pulse 3.2s ease-in-out infinite;
+    }
+
+    .cloud {
+      position: absolute;
+      top: 70px;
+      left: -180px;
+      width: 180px;
+      height: 54px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.48);
+      filter: blur(2px);
+      animation: drift 26s linear infinite;
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.5);
+    }
+
+    .cloud::before { width: 66px; height: 66px; left: 18px; top: -18px; }
+    .cloud::after { width: 90px; height: 90px; right: 18px; top: -34px; }
+    .cloud.two { top: 130px; animation-duration: 34s; opacity: 0.8; }
+
+    .mountain {
+      position: absolute;
+      bottom: 160px;
+      width: 58%;
+      height: 220px;
+      background: linear-gradient(180deg, rgba(31, 64, 61, 0.96), rgba(10, 22, 21, 1));
+      clip-path: polygon(0 100%, 18% 62%, 34% 44%, 54% 16%, 76% 46%, 100% 100%);
+    }
+
+    .mountain.left { left: -6%; }
+    .mountain.right { right: -10%; transform: scaleX(-1); opacity: 0.94; }
+
+    .ocean {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 88px;
+      height: 88px;
+      background: linear-gradient(180deg, #2e95b8 0%, #11556e 100%);
+      overflow: hidden;
+    }
+
+    .wave {
+      position: absolute;
+      left: -10%;
+      right: -10%;
+      height: 20px;
+      border-radius: 50%;
+      border-top: 3px solid rgba(255,255,255,0.44);
+      opacity: 0.6;
+      animation: wave 6s linear infinite;
+    }
+
+    .wave.w1 { top: 12px; }
+    .wave.w2 { top: 40px; animation-duration: 8s; opacity: 0.42; }
+
+    .island {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 160px;
+      background: linear-gradient(180deg, #66431b 0%, #452c10 100%);
+      clip-path: polygon(0 46%, 10% 36%, 19% 44%, 34% 31%, 48% 36%, 60% 18%, 70% 24%, 78% 12%, 90% 20%, 100% 10%, 100% 100%, 0 100%);
+    }
+
+    .garden-bed {
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      bottom: 52px;
+      height: 72px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, #8f6533 0%, #603f1d 100%);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: inset 0 10px 18px rgba(0,0,0,0.16);
+    }
+
+    .growing-plant {
+      position: absolute;
+      bottom: 92px;
+      left: 50%;
+      width: 180px;
+      height: 290px;
+      margin-left: -90px;
+    }
+
+    .stem {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 16px;
+      height: 0;
+      margin-left: -8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #9ce39d 0%, #2a714f 100%);
+      animation: growStem 3.8s ease-out infinite;
+      transform-origin: bottom center;
+    }
+
+    .leaf {
+      position: absolute;
+      width: 92px;
+      height: 60px;
+      border-radius: 90% 14% 80% 20%;
+      background: linear-gradient(140deg, #a8ef9f 0%, #2f7e58 100%);
+      box-shadow: inset -10px -10px 14px rgba(0,0,0,0.08);
+      opacity: 0;
+      animation: leafBloom 3.8s ease-out infinite;
+    }
+
+    .leaf::after {
+      content: "";
+      position: absolute;
+      left: 14px;
+      right: 18px;
+      top: 28px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.4);
+      transform: rotate(-17deg);
+    }
+
+    .leaf.left.one { left: 10px; bottom: 42px; transform: rotate(-35deg) scale(0.3); animation-delay: 0.4s; }
+    .leaf.right.one { right: 6px; bottom: 68px; transform: rotate(35deg) scale(0.3); animation-delay: 0.68s; }
+    .leaf.left.two { left: 20px; bottom: 120px; transform: rotate(-28deg) scale(0.3); animation-delay: 0.98s; }
+    .leaf.right.two { right: 14px; bottom: 154px; transform: rotate(28deg) scale(0.3); animation-delay: 1.2s; }
+
+    .flower {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      width: 74px;
+      height: 74px;
+      margin-left: -37px;
+      opacity: 0;
+      animation: flowerPop 3.8s ease-out infinite;
+      animation-delay: 1.45s;
+    }
+
+    .petal {
+      position: absolute;
+      left: 20px;
+      top: 20px;
+      width: 34px;
+      height: 34px;
+      border-radius: 70% 30% 70% 30%;
+      background: linear-gradient(180deg, #ffbf8a 0%, #ff8167 100%);
+      transform-origin: center;
+    }
+
+    .petal:nth-child(1) { transform: rotate(0deg) translateY(-22px); }
+    .petal:nth-child(2) { transform: rotate(60deg) translateY(-22px); }
+    .petal:nth-child(3) { transform: rotate(120deg) translateY(-22px); }
+    .petal:nth-child(4) { transform: rotate(180deg) translateY(-22px); }
+    .petal:nth-child(5) { transform: rotate(240deg) translateY(-22px); }
+    .petal:nth-child(6) { transform: rotate(300deg) translateY(-22px); }
+
+    .flower-center {
+      position: absolute;
+      inset: 26px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff7c8 0%, #f0cb63 84%);
+    }
+
+    .title-copy {
+      padding: 8px 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2.3rem, 5vw, 4rem);
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+    }
+
+    .title-copy p,
+    .modal-card p,
+    .info-panel p,
+    .legend-panel p,
+    .source-item,
+    .small-note {
+      color: var(--muted);
+      line-height: 1.56;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 22px 0 16px;
+    }
+
+    .primary-btn,
+    .secondary-btn,
+    .hud button,
+    .modal-card button {
+      border-radius: 999px;
+      padding: 13px 20px;
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #ffe491 0%, #f4cf6d 100%);
+      color: #173128;
+      font-weight: 800;
+      box-shadow: 0 10px 26px rgba(244, 207, 109, 0.25);
+    }
+
+    .secondary-btn,
+    .hud button,
+    .modal-card .ghost-btn {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .small-note {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.95rem;
+    }
+
+    .game-screen {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      border-radius: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 18px;
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      font-size: 14px;
+    }
+
+    .play-layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sidebar {
+      border-radius: 24px;
+      padding: 14px;
+      position: sticky;
+      top: 14px;
+      max-height: calc(100vh - 44px);
+      overflow: auto;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 2px 4px 12px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    #plantPalette {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .plant-card {
+      min-height: 122px;
+      border-radius: 18px;
+      padding: 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.05));
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .plant-card.selected {
+      outline: 2px solid rgba(244, 207, 109, 0.94);
+      box-shadow: 0 0 0 6px rgba(244, 207, 109, 0.14);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .card-title {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .plant-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.08));
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+
+    .plant-name {
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .plant-status {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .cost {
+      font-size: 0.86rem;
+      color: #fff0bf;
+      white-space: nowrap;
+      font-weight: 800;
+    }
+
+    .plant-card p {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.36;
+      color: #e6f7ed;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.72rem;
+      color: #f4f9f7;
+    }
+
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message-banner {
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .board-shell {
+      width: min(100%, calc(var(--board-w) + 28px));
+      align-self: center;
+      border-radius: 28px;
+      padding: 14px;
+      background: rgba(3, 18, 15, 0.55);
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+
+    .board-frame {
+      width: var(--board-w);
+      height: var(--board-h);
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      background:
+        linear-gradient(180deg, rgba(210, 243, 216, 0.3), rgba(92, 159, 96, 0.18)),
+        linear-gradient(180deg, var(--grass-1) 0%, var(--grass-2) 100%);
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+
+    .board-frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.05) 0 1px, transparent 1px calc(100% / 9)),
+        linear-gradient(180deg, rgba(255,255,255,0.05) 0 1px, transparent 1px calc(100% / 5));
+      opacity: 0.42;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #boardGrid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(9, var(--cell-w));
+      grid-template-rows: repeat(5, var(--cell-h));
+      z-index: 2;
+    }
+
+    .cell {
+      background:
+        radial-gradient(circle at 34% 30%, rgba(255,255,255,0.08), transparent 38%),
+        linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.05));
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .cell:hover {
+      outline: 2px solid rgba(255,255,255,0.12);
+      outline-offset: -2px;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(255,255,255,0.14), transparent 42%),
+        rgba(255,255,255,0.03);
+    }
+
+    .lane-label {
+      position: absolute;
+      left: 8px;
+      width: 74px;
+      transform: translateY(-50%);
+      z-index: 5;
+      pointer-events: none;
+      font-size: 12px;
+      color: rgba(255,255,255,0.72);
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(3,18,15,0.35);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    #boardOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .placed-plant,
+    .enemy,
+    .projectile,
+    .droplet,
+    .burst {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      user-select: none;
+    }
+
+    .placed-plant {
+      width: 74px;
+      height: 74px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px;
+      text-align: center;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: inset 0 -10px 16px rgba(0,0,0,0.12), 0 8px 18px rgba(0,0,0,0.18);
+      color: #122117;
+      font-weight: 800;
+      font-size: 11px;
+      line-height: 1.05;
+      pointer-events: auto;
+    }
+
+    .placed-plant .emoji {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .enemy {
+      width: 88px;
+      height: 74px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px;
+      text-align: center;
+      border-radius: 22px;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: inset 0 -10px 16px rgba(0,0,0,0.18), 0 10px 18px rgba(0,0,0,0.2);
+      pointer-events: auto;
+    }
+
+    .enemy .icon {
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    .enemy .name {
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.01em;
+    }
+
+    .enemy .hpbar {
+      width: 70px;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .enemy .hpfill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #ffd3cb 0%, #ff7a72 100%);
+    }
+
+    .enemy-miconia { background: linear-gradient(180deg, #6e348f 0%, #3f235f 100%); }
+    .enemy-waiwi { background: linear-gradient(180deg, #b84d68 0%, #712235 100%); }
+    .enemy-clidemia { background: linear-gradient(180deg, #556f2e 0%, #2a3d17 100%); }
+    .enemy-guinea { background: linear-gradient(180deg, #ad7531 0%, #663d18 100%); }
+
+    .projectile {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      box-shadow: 0 0 12px rgba(255,255,255,0.28);
+      border: 1px solid rgba(255,255,255,0.34);
+      pointer-events: none;
+    }
+
+    .proj-leaf { background: radial-gradient(circle at 35% 30%, #e5ffeb 0%, #61cf72 100%); }
+    .proj-root { background: radial-gradient(circle at 35% 30%, #fff5d7 0%, #c48744 100%); }
+    .proj-fruit { width: 20px; height: 20px; background: radial-gradient(circle at 35% 30%, #fff3c0 0%, #f08d45 100%); }
+    .proj-nut { background: radial-gradient(circle at 35% 30%, #fff3d1 0%, #c8a169 100%); }
+    .proj-fire { width: 22px; height: 22px; background: radial-gradient(circle at 35% 30%, #fff2d0 0%, #ff7a58 100%); }
+    .proj-water { background: radial-gradient(circle at 35% 30%, #ecfdff 0%, #61cde8 100%); }
+
+    .droplet {
+      width: 34px;
+      height: 42px;
+      border-radius: 50% 50% 50% 0;
+      rotate: 45deg;
+      background: radial-gradient(circle at 34% 28%, rgba(255,255,255,0.95) 0%, rgba(124,225,255,0.98) 42%, rgba(42,151,201,1) 100%);
+      box-shadow: 0 10px 18px rgba(23,152,201,0.26);
+      border: 1px solid rgba(255,255,255,0.25);
+      pointer-events: auto;
+    }
+
+    .droplet::after {
+      content: "+25";
+      position: absolute;
+      left: 52%;
+      top: 54%;
+      transform: translate(-50%, -50%) rotate(-45deg);
+      font-size: 10px;
+      font-weight: 800;
+      color: #0b344b;
+    }
+
+    .burst {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.7);
+      box-shadow: 0 0 18px rgba(255,255,255,0.55);
+      animation: burst 0.36s ease-out forwards;
+      pointer-events: none;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) 280px;
+      gap: 12px;
+    }
+
+    .info-panel,
+    .legend-panel {
+      border-radius: 22px;
+      padding: 16px;
+      min-height: 220px;
+    }
+
+    .info-panel h3,
+    .legend-panel h3,
+    .modal-card h2,
+    .modal-card h3 {
+      margin: 0 0 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .fact-box,
+    .source-item {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .legend-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .legend-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      flex: 0 0 auto;
+      font-size: 20px;
+    }
+
+    #modalBackdrop {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background: rgba(0,0,0,0.6);
+      z-index: 60;
+    }
+
+    .modal-card {
+      width: min(920px, 100%);
+      max-height: min(86vh, 900px);
+      overflow: auto;
+      border-radius: 26px;
+      padding: 24px;
+      background: linear-gradient(180deg, rgba(14, 40, 36, 0.98) 0%, rgba(7, 24, 22, 0.98) 100%);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .source-list,
+    .notes-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .credits {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.74);
+      margin-top: 16px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(0.98); opacity: 0.95; }
+      50% { transform: scale(1.05); opacity: 1; }
+    }
+
+    @keyframes drift {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(1320px); }
+    }
+
+    @keyframes wave {
+      0% { transform: translateX(-40px); }
+      100% { transform: translateX(40px); }
+    }
+
+    @keyframes growStem {
+      0% { height: 0; }
+      35% { height: 150px; }
+      70%, 100% { height: 244px; }
+    }
+
+    @keyframes leafBloom {
+      0%, 18% { opacity: 0; }
+      34%, 100% { opacity: 1; }
+      34% { transform: scale(0.3) rotate(var(--rot, 0deg)); }
+      54%, 100% { transform: scale(1) rotate(var(--rot, 0deg)); }
+    }
+
+    @keyframes flowerPop {
+      0%, 38% { opacity: 0; transform: scale(0.2) rotate(-18deg); }
+      58%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes burst {
+      0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.8); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(3.8); }
+    }
+
+    @media (max-width: 1280px) {
+      .title-wrap,
+      .play-layout,
+      .info-grid { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .hero-card { min-height: 520px; }
+      .scene { height: 440px; }
+    }
+
+    @media (max-width: 860px) {
+      .title-screen,
+      .game-screen { padding: 14px; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+      .hud { justify-content: flex-start; }
+      #plantPalette { grid-template-columns: 1fr; }
+      .modal-card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <section id="titleScreen" class="screen title-screen">
+    <div class="title-wrap">
+      <div class="hero-card">
+        <div class="scene">
+          <div class="sun"></div>
+          <div class="cloud one"></div>
+          <div class="cloud two"></div>
+          <div class="mountain left"></div>
+          <div class="mountain right"></div>
+          <div class="ocean">
+            <div class="wave w1"></div>
+            <div class="wave w2"></div>
+          </div>
+          <div class="island"></div>
+          <div class="garden-bed"></div>
+          <div class="growing-plant" aria-hidden="true">
+            <div class="stem"></div>
+            <div class="leaf left one" style="--rot:-35deg"></div>
+            <div class="leaf right one" style="--rot:35deg"></div>
+            <div class="leaf left two" style="--rot:-28deg"></div>
+            <div class="leaf right two" style="--rot:28deg"></div>
+            <div class="flower">
+              <div class="petal"></div>
+              <div class="petal"></div>
+              <div class="petal"></div>
+              <div class="petal"></div>
+              <div class="petal"></div>
+              <div class="petal"></div>
+              <div class="flower-center"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="title-copy">
+        <div class="eyebrow">Educational tower-defense • Hawaiʻi-focused • single-file HTML</div>
+        <h1>Ka Māla Ola</h1>
+        <p><strong>Native Roots Defense</strong> is a Plants-vs.-Zombies-inspired first level where players defend a Hawaiian garden from invasive plant outbreaks. This version especially highlights <strong>ʻUlu</strong>, showing how an important canoe plant can be taught through play in a respectful, educational way.</p>
+        <p>Hovering over plant cards, planted defenders, and invasive enemies reveals short educational blurbs about what each species is, where it is found, and what it is known for. The game also keeps source tags visible so you can talk about citations on your poster.</p>
+        <div class="btn-row">
+          <button id="startBtn" class="primary-btn">Start Level 1</button>
+          <button id="helpBtn" class="secondary-btn">How to Play</button>
+          <button id="sourcesBtn" class="secondary-btn">Sources</button>
+        </div>
+        <div class="small-note">
+          The background music is an original browser-made island-style synth loop. It is not presented as a traditional mele, which helps keep the theme respectful while still giving the game a Hawaiʻi-inspired atmosphere.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="gameScreen" class="screen game-screen hidden">
+    <div class="topbar">
+      <div>
+        <div class="eyebrow" style="margin: 0 0 8px;">Level 1 • Protect the garden</div>
+        <div style="font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em;">Ka Māla Ola — Native Roots Defense</div>
+      </div>
+      <div class="hud">
+        <div class="pill">💧 Wai: <strong id="resourceCount">175</strong></div>
+        <div class="pill">🌊 Wave: <strong id="waveCount">1</strong>/4</div>
+        <div class="pill">⏱️ Time: <strong id="timer">00:00</strong></div>
+        <div class="pill">🏆 Score: <strong id="scoreCount">0</strong></div>
+        <button id="musicBtn">Music: Off</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="topSourcesBtn">Sources</button>
+        <button id="restartBtn">Restart</button>
+      </div>
+    </div>
+
+    <div class="play-layout">
+      <aside class="sidebar">
+        <div class="section-title">
+          <strong>Plant Defenders</strong>
+          <span>Click a card, then click a tile.</span>
+        </div>
+        <div id="plantPalette"></div>
+      </aside>
+
+      <div class="board-column">
+        <div id="messageBanner" class="message-banner">Select a plant card. Then place it on the board to defend the garden from invasive species.</div>
+        <div class="board-shell">
+          <div class="board-frame" id="boardFrame">
+            <div id="boardGrid"></div>
+            <div id="boardOverlay"></div>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div id="infoPanel" class="info-panel">
+            <h3>Hover for plant and invasive species info</h3>
+            <p>Move your mouse over a plant card, a planted defender, or an invasive enemy to see what it is, where it is found, what it is known for, and which source tags support the blurb.</p>
+            <div class="fact-box">
+              <strong>Design note</strong>
+              <p style="margin: 8px 0 0;">Not every plant in this game is strictly native. Some are canoe plants brought by Polynesian voyagers and deeply important in Hawaiian foodways and daily life. That distinction is part of the lesson.</p>
+            </div>
+          </div>
+
+          <div class="legend-panel">
+            <h3>What the game is teaching</h3>
+            <div class="legend-row">
+              <div class="legend-icon">🌱</div>
+              <div>
+                <strong>Plants have relationships</strong>
+                <p style="margin: 6px 0 0;">The goal is not to use Hawaiian plants as random pawns. The plants and invasives point to real pressures in Hawaiʻi’s ecosystems.</p>
+              </div>
+            </div>
+            <div class="legend-row">
+              <div class="legend-icon">📚</div>
+              <div>
+                <strong>Short, cited blurbs</strong>
+                <p style="margin: 6px 0 0;">Hover text is intentionally short so players learn while still understanding that games are not a replacement for community knowledge or class discussion.</p>
+              </div>
+            </div>
+            <div class="legend-row" style="margin-bottom: 0;">
+              <div class="legend-icon">🔥</div>
+              <div>
+                <strong>Invasives can transform landscapes</strong>
+                <p style="margin: 6px 0 0;">Enemies like miconia, clidemia, strawberry guava, and guinea grass represent real ecological threats such as crowding forests or worsening fire risk.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="modalBackdrop" class="hidden">
+    <div id="modalCard" class="modal-card"></div>
+  </div>
+
+  <script>
+    const ROWS = 5;
+    const COLS = 9;
+    const CELL_W = 100;
+    const CELL_H = 100;
+    const BOARD_W = COLS * CELL_W;
+    const BOARD_H = ROWS * CELL_H;
+    const LEVEL_DURATION = 108000;
+
+    const SOURCES = {
+      S1: {
+        title: "DLNR Division of Forestry and Wildlife — Plants in Hawaiʻi",
+        note: "Used for the distinction between native plants and canoe plants, plus general plant context."
+      },
+      S2: {
+        title: "DLNR DOFAW — ʻŌhiʻa lehua",
+        note: "Used for ʻōhiʻa as an endemic tree, watershed importance, and habitat range."
+      },
+      S3: {
+        title: "DLNR DOFAW — Koa",
+        note: "Used for koa habitat range, distribution, and importance as a major endemic tree."
+      },
+      S4: {
+        title: "DLNR DOFAW — ʻAʻaliʻi",
+        note: "Used for ʻaʻaliʻi as an indigenous plant and its reputation for toughness."
+      },
+      S5: {
+        title: "DLNR / Palila Forest Discovery Trail — ʻIlima",
+        note: "Used for ʻilima’s dryland range and lei association."
+      },
+      S6: {
+        title: "Bishop Museum Ethnobotany Database",
+        note: "Used for concise ethnobotanical notes on canoe plants such as kukui, maiʻa, niu, and ʻōlena."
+      },
+      S7: {
+        title: "Pacific crops / CTAHR-style crop references",
+        note: "Used for short foodways notes on kalo, ʻuala, and especially ʻulu as the featured canoe plant."
+      },
+      S8: {
+        title: "Hawaiʻi Invasive Species Council — Miconia and Clidemia",
+        note: "Used for descriptions of wet and mesic forest threats from miconia and clidemia."
+      },
+      S9: {
+        title: "Big Island Invasive Species Committee — Strawberry Guava",
+        note: "Used for strawberry guava as an invasive species that can form dense stands in forests and watersheds."
+      },
+      S10: {
+        title: "DLNR-linked forestry reference — Hau",
+        note: "Used for hau as a coastal and lowland plant with broad traditional uses."
+      }
+    };
+
+    const PLANTS = [
+      {
+        id: "ulu",
+        name: "ʻUlu",
+        icon: "🍈",
+        status: "Canoe plant • featured plant",
+        cost: 125,
+        hp: 130,
+        damage: 30,
+        rate: 1800,
+        projectile: "fruit",
+        role: "heavy",
+        color: "linear-gradient(180deg, #edffca 0%, #a7d66f 100%)",
+        where: "ʻUlu is commonly grown in lowland and agroforestry areas in Hawaiʻi.",
+        known: "Breadfruit is an important canoe plant and a major staple food.",
+        blurb: "ʻUlu is the featured plant in this project. It launches heavy fruit shots and teaches players about Hawaiian food systems, cultivation, and care.",
+        tags: ["featured", "foodway", "agroforestry"],
+        refs: ["S1", "S7"]
+      },
+      {
+        id: "kalo",
+        name: "Kalo",
+        icon: "🌿",
+        status: "Canoe plant",
+        cost: 100,
+        hp: 100,
+        damage: 16,
+        rate: 1400,
+        projectile: "leaf",
+        role: "shooter",
+        color: "linear-gradient(180deg, #dcffd8 0%, #8ed39f 100%)",
+        where: "Often grown in wet loʻi and other cultivated growing areas.",
+        known: "A staple crop in Hawaiian foodways and strongly associated with poi.",
+        blurb: "Kalo fires steady leaf-bundles down its lane and reminds players that food plants are part of living systems, not just symbols.",
+        tags: ["steady", "foodway"],
+        refs: ["S1", "S7"]
+      },
+      {
+        id: "uala",
+        name: "ʻUala",
+        icon: "🍠",
+        status: "Canoe plant",
+        cost: 75,
+        hp: 90,
+        damage: 9,
+        rate: 850,
+        projectile: "root",
+        role: "rapid",
+        color: "linear-gradient(180deg, #ffe8c8 0%, #e59d63 100%)",
+        where: "Known for thriving in drier areas and rain-fed systems.",
+        known: "A hardy food crop with many varieties historically grown in Hawaiʻi.",
+        blurb: "ʻUala fires fast root-bursts. It is a low-cost plant for getting your defense started.",
+        tags: ["fast", "starter"],
+        refs: ["S7"]
+      },
+      {
+        id: "ohia",
+        name: "ʻŌhiʻa Lehua",
+        icon: "🌺",
+        status: "Endemic",
+        cost: 150,
+        hp: 110,
+        damage: 22,
+        rate: 1200,
+        projectile: "fire",
+        role: "shooter",
+        color: "linear-gradient(180deg, #ffd8d8 0%, #ff8f7c 100%)",
+        where: "Found from near sea level to high elevations in native forest systems.",
+        known: "A keystone watershed tree and one of the most important native trees in Hawaiʻi.",
+        blurb: "ʻŌhiʻa defends quickly with bright lehua bursts and points to the importance of forest health and watersheds.",
+        tags: ["watershed", "forest"],
+        refs: ["S2"]
+      },
+      {
+        id: "kukui",
+        name: "Kukui",
+        icon: "🕯️",
+        status: "Canoe plant",
+        cost: 110,
+        hp: 110,
+        damage: 20,
+        rate: 1500,
+        projectile: "nut",
+        role: "pierce",
+        pierce: 2,
+        color: "linear-gradient(180deg, #fff2d7 0%, #dbc39a 100%)",
+        where: "Often found in valleys and lower elevation areas across the main islands.",
+        known: "Its oil-rich nuts were historically used for light, and kukui is the state tree.",
+        blurb: "Kukui throws hard nuts that can punch through more than one invader.",
+        tags: ["pierce", "light"],
+        refs: ["S1", "S6"]
+      },
+      {
+        id: "ilima",
+        name: "ʻIlima",
+        icon: "🌼",
+        status: "Indigenous",
+        cost: 50,
+        hp: 85,
+        damage: 0,
+        rate: 7000,
+        role: "resource",
+        color: "linear-gradient(180deg, #fff2c2 0%, #f4d35e 100%)",
+        where: "A dryland shrub that can grow from coastlines into upland dry areas.",
+        known: "Its yellow flowers are famous in lei making and it appears in many cultural references.",
+        blurb: "ʻIlima creates extra wai over time instead of attacking. It helps your learning garden grow.",
+        tags: ["resource", "lei"],
+        refs: ["S5"]
+      },
+      {
+        id: "aalii",
+        name: "ʻAʻaliʻi",
+        icon: "🍃",
+        status: "Indigenous",
+        cost: 75,
+        hp: 240,
+        damage: 0,
+        rate: 0,
+        role: "blocker",
+        color: "linear-gradient(180deg, #e8f6e8 0%, #93c47d 100%)",
+        where: "Found across a wide range of Hawaiian environments, from coast to upland.",
+        known: "A hardy shrub used for lei and known for standing strong in wind and difficult conditions.",
+        blurb: "ʻAʻaliʻi is your lane blocker. It does not attack, but it can hold a lane while other plants work.",
+        tags: ["defense", "hardy"],
+        refs: ["S4"]
+      },
+      {
+        id: "maia",
+        name: "Maiʻa",
+        icon: "🍌",
+        status: "Canoe plant",
+        cost: 95,
+        hp: 100,
+        damage: 11,
+        rate: 1250,
+        projectile: "fruit",
+        role: "slow",
+        slowAmount: 0.58,
+        slowDuration: 2200,
+        color: "linear-gradient(180deg, #fff4b3 0%, #e9d26b 100%)",
+        where: "Usually associated with cultivated, moist growing conditions.",
+        known: "Bananas in Hawaiʻi include many named varieties and have food and medicinal uses.",
+        blurb: "Maiʻa tosses fruit that slows invaders and buys time for the rest of your defense.",
+        tags: ["slow", "canoe plant"],
+        refs: ["S6"]
+      },
+      {
+        id: "niu",
+        name: "Niu",
+        icon: "🥥",
+        status: "Canoe plant",
+        cost: 125,
+        hp: 100,
+        damage: 16,
+        rate: 1800,
+        projectile: "water",
+        role: "splash",
+        splash: 54,
+        color: "linear-gradient(180deg, #f7efd2 0%, #c9a977 100%)",
+        where: "Strongly associated with coastlines and lowland areas.",
+        known: "Coconut is one of the classic canoe plants with many practical uses.",
+        blurb: "Niu launches splashing shots that can damage clustered enemies in one lane.",
+        tags: ["splash", "coastal"],
+        refs: ["S1", "S6"]
+      },
+      {
+        id: "olena",
+        name: "ʻŌlena",
+        icon: "🟡",
+        status: "Canoe plant",
+        cost: 100,
+        hp: 95,
+        damage: 13,
+        rate: 1500,
+        projectile: "root",
+        role: "poison",
+        poisonDamage: 8,
+        poisonDuration: 3200,
+        color: "linear-gradient(180deg, #fff3bd 0%, #efc94c 100%)",
+        where: "Cultivated as a useful plant in Hawaiian households and gardens.",
+        known: "Turmeric is valued for food, medicine, and color.",
+        blurb: "ʻŌlena shots leave lingering damage to represent steady protective care.",
+        tags: ["poison", "medicine"],
+        refs: ["S6", "S7"]
+      },
+      {
+        id: "koa",
+        name: "Koa",
+        icon: "🪵",
+        status: "Endemic",
+        cost: 150,
+        hp: 130,
+        damage: 34,
+        rate: 2200,
+        projectile: "nut",
+        role: "heavy",
+        color: "linear-gradient(180deg, #f5e0c7 0%, #b98654 100%)",
+        where: "Found on most main islands in a broad range of elevations and climates.",
+        known: "A major endemic tree; its wood is famous for canoes, surfboards, and instruments.",
+        blurb: "Koa hits hard and slowly, making it good for tougher invaders.",
+        tags: ["heavy", "forest"],
+        refs: ["S3"]
+      },
+      {
+        id: "hau",
+        name: "Hau",
+        icon: "🌕",
+        status: "Traditional Hawaiian plant",
+        cost: 80,
+        hp: 110,
+        damage: 7,
+        rate: 1100,
+        projectile: "leaf",
+        role: "slow",
+        slowAmount: 0.74,
+        slowDuration: 1500,
+        color: "linear-gradient(180deg, #fff4da 0%, #d6b88f 100%)",
+        where: "Often associated with coasts, streams, and lowland areas.",
+        known: "Known for yellow flowers and useful fiber in traditional practice.",
+        blurb: "Hau slows enemies with tangling shots and helps protect fragile lanes.",
+        tags: ["slow", "fiber"],
+        refs: ["S10"]
+      }
+    ];
+
+    const INVADERS = {
+      miconia: {
+        id: "miconia",
+        name: "Miconia Mutant",
+        icon: "🟣",
+        hp: 132,
+        speed: 0.16,
+        dps: 11,
+        reward: 28,
+        className: "enemy-miconia",
+        where: "A notorious invasive plant in Hawaiʻi’s wet and mesic areas.",
+        known: "Can dominate forest space and threaten watersheds and native habitat.",
+        blurb: "Miconia is shown as a bossy canopy invader because it is one of the most serious invasive plant threats in Hawaiʻi.",
+        refs: ["S8"]
+      },
+      waiwi: {
+        id: "waiwi",
+        name: "Strawberry Guava Creep",
+        icon: "🔴",
+        hp: 120,
+        speed: 0.18,
+        dps: 12,
+        reward: 25,
+        className: "enemy-waiwi",
+        where: "Spreads deep into forests and watersheds across Hawaiʻi.",
+        known: "Can form dense stands that crowd out other plants and are hard to remove.",
+        blurb: "Strawberry guava becomes a lane pusher here because it can take over space quickly in real ecosystems.",
+        refs: ["S9"]
+      },
+      clidemia: {
+        id: "clidemia",
+        name: "Clidemia Creeper",
+        icon: "🟢",
+        hp: 88,
+        speed: 0.24,
+        dps: 9,
+        reward: 20,
+        className: "enemy-clidemia",
+        where: "A serious understory invader in wet and mesic forest areas.",
+        known: "Shade tolerant and able to spread quickly in disturbed or open patches.",
+        blurb: "Clidemia is the quick invader of the set. Its speed stands in for how fast invasive understory plants can spread.",
+        refs: ["S8"]
+      },
+      guinea: {
+        id: "guinea",
+        name: "Guinea Grass Burner",
+        icon: "🔥",
+        hp: 104,
+        speed: 0.22,
+        dps: 14,
+        reward: 22,
+        className: "enemy-guinea",
+        where: "Common in disturbed dry areas and roadsides in Hawaiʻi.",
+        known: "Often discussed as a fire-fueling invasive grass that worsens dryland risk.",
+        blurb: "Guinea grass is turned into a fiery invader because invasive grasses can feed wildfire cycles that harm Hawaiian landscapes.",
+        refs: ["S1"]
+      }
+    };
+
+    const WAVE_SCHEDULE = [
+      { t: 2500, type: "clidemia", row: 2 },
+      { t: 7000, type: "clidemia", row: 0 },
+      { t: 10000, type: "waiwi", row: 4 },
+      { t: 14500, type: "guinea", row: 1 },
+      { t: 18500, type: "clidemia", row: 3 },
+      { t: 22000, type: "miconia", row: 2 },
+      { t: 27000, type: "waiwi", row: 0 },
+      { t: 31000, type: "guinea", row: 4 },
+      { t: 35000, type: "clidemia", row: 1 },
+      { t: 38500, type: "waiwi", row: 3 },
+      { t: 45500, type: "miconia", row: 1 },
+      { t: 50500, type: "clidemia", row: 4 },
+      { t: 54000, type: "guinea", row: 2 },
+      { t: 58000, type: "waiwi", row: 0 },
+      { t: 61500, type: "miconia", row: 3 },
+      { t: 66000, type: "clidemia", row: 1 },
+      { t: 70500, type: "waiwi", row: 4 },
+      { t: 76000, type: "guinea", row: 2 },
+      { t: 82000, type: "miconia", row: 0 },
+      { t: 86000, type: "guinea", row: 3 },
+      { t: 90000, type: "waiwi", row: 1 },
+      { t: 96000, type: "miconia", row: 4 }
+    ];
+
+    const WAVE_TIPS = [
+      "Wave 1: Start with ʻIlima for extra wai, then add ʻUala or Kalo to begin defending.",
+      "Wave 2: Use ʻAʻaliʻi blockers in busy lanes so your shooters have more time to work.",
+      "Wave 3: ʻUlu, Koa, and ʻŌhiʻa are strong choices when tougher invaders start arriving.",
+      "Wave 4: Niu splash shots and Kukui piercing nuts help when enemies stack together."
+    ];
+
+    const titleScreen = document.getElementById("titleScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const boardGrid = document.getElementById("boardGrid");
+    const boardOverlay = document.getElementById("boardOverlay");
+    const boardFrame = document.getElementById("boardFrame");
+    const plantPalette = document.getElementById("plantPalette");
+    const infoPanel = document.getElementById("infoPanel");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalCard = document.getElementById("modalCard");
+    const messageBanner = document.getElementById("messageBanner");
+    const resourceCount = document.getElementById("resourceCount");
+    const waveCount = document.getElementById("waveCount");
+    const scoreCount = document.getElementById("scoreCount");
+    const timerEl = document.getElementById("timer");
+    const musicBtn = document.getElementById("musicBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+
+    let selectedPlantId = null;
+    let state = null;
+    let animationStarted = false;
+    let lastFrame = 0;
+    let messageTimeout = null;
+    let audioCtx = null;
+    let musicTimer = null;
+    let musicOn = false;
+    let uid = 0;
+
+    function nextId() {
+      uid += 1;
+      return uid;
+    }
+
+    function getPlantById(id) {
+      return PLANTS.find((plant) => plant.id === id);
+    }
+
+    function cellKey(row, col) {
+      return `${row}-${col}`;
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function formatTime(ms) {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+      const seconds = String(totalSeconds % 60).padStart(2, "0");
+      return `${minutes}:${seconds}`;
+    }
+
+    function showBanner(text, duration = 2800) {
+      messageBanner.textContent = text;
+      window.clearTimeout(messageTimeout);
+      if (duration > 0) {
+        messageTimeout = window.setTimeout(() => {
+          messageBanner.textContent = "Keep defending the garden. Hover over plants and invaders to read the educational blurbs.";
+        }, duration);
+      }
+    }
+
+    function updateHud() {
+      if (!state) return;
+      resourceCount.textContent = Math.floor(state.resources);
+      scoreCount.textContent = Math.floor(state.score);
+      timerEl.textContent = formatTime(state.elapsed);
+      const currentWave = state.elapsed < 27000 ? 1 : state.elapsed < 54000 ? 2 : state.elapsed < 81000 ? 3 : 4;
+      waveCount.textContent = String(currentWave);
+      pauseBtn.textContent = state.paused ? "Resume" : "Pause";
+    }
+
+    function buildBoard() {
+      boardGrid.innerHTML = "";
+      boardOverlay.innerHTML = "";
+      boardFrame.querySelectorAll(".lane-label").forEach((el) => el.remove());
+
+      for (let row = 0; row < ROWS; row += 1) {
+        const lane = document.createElement("div");
+        lane.className = "lane-label";
+        lane.style.top = `${row * CELL_H + CELL_H / 2}px`;
+        lane.textContent = `Lane ${row + 1}`;
+        boardFrame.appendChild(lane);
+      }
+
+      for (let row = 0; row < ROWS; row += 1) {
+        for (let col = 0; col < COLS; col += 1) {
+          const cell = document.createElement("button");
+          cell.className = "cell";
+          cell.dataset.row = String(row);
+          cell.dataset.col = String(col);
+          cell.addEventListener("click", onCellClick);
+          boardGrid.appendChild(cell);
+        }
+      }
+    }
+
+    function renderPalette() {
+      plantPalette.innerHTML = "";
+      for (const plant of PLANTS) {
+        const card = document.createElement("button");
+        card.className = `plant-card${selectedPlantId === plant.id ? " selected" : ""}`;
+        card.innerHTML = `
+          <div class="card-top">
+            <div class="card-title">
+              <div class="plant-icon">${plant.icon}</div>
+              <div>
+                <div class="plant-name">${plant.name}</div>
+                <div class="plant-status">${plant.status}</div>
+              </div>
+            </div>
+            <div class="cost">💧 ${plant.cost}</div>
+          </div>
+          <p>${plant.blurb}</p>
+          <div class="tags">${plant.tags.map((tag) => `<span class="tag">${tag}</span>`).join("")}</div>
+        `;
+        card.addEventListener("click", () => {
+          selectedPlantId = plant.id;
+          renderPalette();
+          showBanner(`Selected ${plant.name}. Click an empty tile to plant it.`);
+        });
+        card.addEventListener("mouseenter", () => showInfo(plant, "plant"));
+        card.addEventListener("focus", () => showInfo(plant, "plant"));
+        plantPalette.appendChild(card);
+      }
+    }
+
+    function showInfo(entity, kind) {
+      const typeLabel = kind === "enemy" ? "Invasive species" : entity.status;
+      const sourceTags = (entity.refs || []).map((ref) => `<span class="tag">${ref}</span>`).join("");
+      infoPanel.innerHTML = `
+        <h3>${entity.name}</h3>
+        <div class="tags" style="margin: 0 0 10px;">${sourceTags}<span class="tag">${typeLabel}</span></div>
+        <p><strong>Where found:</strong> ${entity.where}</p>
+        <p><strong>Known for:</strong> ${entity.known}</p>
+        <div class="fact-box">
+          <strong>Why it is in the game</strong>
+          <p style="margin: 8px 0 0;">${entity.blurb}</p>
+        </div>
+      `;
+    }
+
+    function resetInfoPanel() {
+      infoPanel.innerHTML = `
+        <h3>Hover for plant and invasive species info</h3>
+        <p>Move your mouse over a plant card, a planted defender, or an invasive enemy to see what it is, where it is found, what it is known for, and which source tags support the blurb.</p>
+        <div class="fact-box">
+          <strong>Try this opening</strong>
+          <p style="margin: 8px 0 0;">Place an ʻIlima first for extra wai, then use ʻUala or Kalo to start defending. Add an ʻAʻaliʻi blocker if a lane gets crowded. Bring in ʻUlu for heavier damage.</p>
+        </div>
+      `;
+    }
+
+    function makePlacedPlant(plant, row, col) {
+      const x = col * CELL_W + CELL_W / 2;
+      const y = row * CELL_H + CELL_H / 2;
+      const el = document.createElement("div");
+      el.className = "placed-plant";
+      el.style.background = plant.color;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.innerHTML = `<div class="emoji">${plant.icon}</div><div>${plant.name}</div>`;
+      el.addEventListener("mouseenter", () => showInfo(plant, "plant"));
+      boardOverlay.appendChild(el);
+
+      const placed = {
+        id: nextId(),
+        plantId: plant.id,
+        row,
+        col,
+        x,
+        y,
+        hp: plant.hp,
+        maxHp: plant.hp,
+        cooldown: plant.rate,
+        el
+      };
+
+      state.grid.set(cellKey(row, col), placed);
+      state.plants.push(placed);
+      renderPlacedPlant(placed);
+    }
+
+    function renderPlacedPlant(placed) {
+      const plant = getPlantById(placed.plantId);
+      if (!plant) return;
+      placed.el.style.left = `${placed.x}px`;
+      placed.el.style.top = `${placed.y}px`;
+      placed.el.style.opacity = String(clamp(placed.hp / placed.maxHp, 0.45, 1));
+    }
+
+    function onCellClick(event) {
+      if (!state || state.paused || state.over) return;
+      if (!selectedPlantId) {
+        showBanner("Choose a plant card first.");
+        return;
+      }
+      const row = Number(event.currentTarget.dataset.row);
+      const col = Number(event.currentTarget.dataset.col);
+      const key = cellKey(row, col);
+      const plant = getPlantById(selectedPlantId);
+      if (!plant) return;
+      if (state.grid.has(key)) {
+        showBanner("That tile already has a plant.");
+        return;
+      }
+      if (state.resources < plant.cost) {
+        showBanner(`Not enough wai for ${plant.name}.`);
+        return;
+      }
+      state.resources -= plant.cost;
+      makePlacedPlant(plant, row, col);
+      updateHud();
+      showBanner(`${plant.name} planted in lane ${row + 1}.`);
+    }
+
+    function makeEnemy(type, row) {
+      const def = INVADERS[type];
+      const x = BOARD_W + 50;
+      const y = row * CELL_H + CELL_H / 2;
+      const el = document.createElement("div");
+      el.className = `enemy ${def.className}`;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.innerHTML = `
+        <div class="icon">${def.icon}</div>
+        <div class="name">${def.name}</div>
+        <div class="hpbar"><div class="hpfill"></div></div>
+      `;
+      el.addEventListener("mouseenter", () => showInfo(def, "enemy"));
+      boardOverlay.appendChild(el);
+
+      const enemy = {
+        id: nextId(),
+        type,
+        row,
+        x,
+        y,
+        hp: def.hp,
+        maxHp: def.hp,
+        speed: def.speed,
+        dps: def.dps,
+        reward: def.reward,
+        slowAmount: 1,
+        slowTimer: 0,
+        poisonDamage: 0,
+        poisonTimer: 0,
+        el,
+        hpFill: el.querySelector(".hpfill")
+      };
+
+      state.enemies.push(enemy);
+      renderEnemy(enemy);
+    }
+
+    function renderEnemy(enemy) {
+      enemy.el.style.left = `${enemy.x}px`;
+      enemy.el.style.top = `${enemy.y}px`;
+      enemy.hpFill.style.width = `${Math.max(0, (enemy.hp / enemy.maxHp) * 100)}%`;
+      if (enemy.slowTimer > 0) {
+        enemy.el.style.opacity = "0.86";
+        enemy.el.style.filter = "saturate(1.25) brightness(1.08)";
+      } else {
+        enemy.el.style.opacity = "1";
+        enemy.el.style.filter = "none";
+      }
+    }
+
+    function makeProjectile(placed, plant) {
+      const el = document.createElement("div");
+      el.className = `projectile proj-${plant.projectile || "leaf"}`;
+      boardOverlay.appendChild(el);
+
+      const projectile = {
+        id: nextId(),
+        row: placed.row,
+        x: placed.x + 18,
+        y: placed.y,
+        speed: plant.role === "heavy" ? 0.4 : 0.55,
+        damage: plant.damage || 0,
+        splash: plant.splash || 0,
+        pierce: plant.pierce || 0,
+        slowAmount: plant.slowAmount || 1,
+        slowDuration: plant.slowDuration || 0,
+        poisonDamage: plant.poisonDamage || 0,
+        poisonDuration: plant.poisonDuration || 0,
+        hitsLeft: (plant.pierce || 0) + 1,
+        hitIds: new Set(),
+        el
+      };
+
+      state.projectiles.push(projectile);
+      renderProjectile(projectile);
+    }
+
+    function renderProjectile(projectile) {
+      projectile.el.style.left = `${projectile.x}px`;
+      projectile.el.style.top = `${projectile.y}px`;
+    }
+
+    function makeDroplet(x, y, source) {
+      const el = document.createElement("button");
+      el.className = "droplet";
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.setAttribute("aria-label", "Collect wai");
+      boardOverlay.appendChild(el);
+
+      const droplet = {
+        id: nextId(),
+        x,
+        y,
+        source,
+        vy: source === "sky" ? 0.055 : 0.015,
+        life: 9000,
+        el
+      };
+
+      el.addEventListener("click", (event) => {
+        event.stopPropagation();
+        collectDroplet(droplet);
+      });
+
+      state.droplets.push(droplet);
+      renderDroplet(droplet);
+    }
+
+    function renderDroplet(droplet) {
+      droplet.el.style.left = `${droplet.x}px`;
+      droplet.el.style.top = `${droplet.y}px`;
+    }
+
+    function makeBurst(x, y, color = "rgba(255,255,255,0.7)") {
+      const el = document.createElement("div");
+      el.className = "burst";
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.background = color;
+      boardOverlay.appendChild(el);
+      window.setTimeout(() => el.remove(), 380);
+    }
+
+    function removePlant(placed) {
+      placed.el.remove();
+      state.grid.delete(cellKey(placed.row, placed.col));
+      state.plants = state.plants.filter((item) => item.id !== placed.id);
+      makeBurst(placed.x, placed.y, "rgba(168,255,178,0.7)");
+    }
+
+    function removeEnemy(enemy) {
+      enemy.el.remove();
+      state.enemies = state.enemies.filter((item) => item.id !== enemy.id);
+    }
+
+    function removeProjectile(projectile) {
+      projectile.el.remove();
+      state.projectiles = state.projectiles.filter((item) => item.id !== projectile.id);
+    }
+
+    function removeDroplet(droplet) {
+      droplet.el.remove();
+      state.droplets = state.droplets.filter((item) => item.id !== droplet.id);
+    }
+
+    function collectDroplet(droplet) {
+      if (!state || !state.droplets.some((item) => item.id === droplet.id)) return;
+      state.resources += 25;
+      state.score += 5;
+      makeBurst(droplet.x, droplet.y, "rgba(158,231,255,0.8)");
+      removeDroplet(droplet);
+      updateHud();
+    }
+
+    function getEnemiesInRow(row) {
+      return state.enemies.filter((enemy) => enemy.row === row).sort((a, b) => a.x - b.x);
+    }
+
+    function getFrontEnemyAhead(row, x) {
+      return getEnemiesInRow(row).find((enemy) => enemy.x > x + 12);
+    }
+
+    function damageEnemy(enemy, amount, options = {}) {
+      enemy.hp -= amount;
+      if (options.slowDuration && options.slowAmount && options.slowAmount < 1) {
+        enemy.slowTimer = Math.max(enemy.slowTimer, options.slowDuration);
+        enemy.slowAmount = Math.min(enemy.slowAmount, options.slowAmount);
+      }
+      if (options.poisonDuration && options.poisonDamage) {
+        enemy.poisonTimer = Math.max(enemy.poisonTimer, options.poisonDuration);
+        enemy.poisonDamage = Math.max(enemy.poisonDamage, options.poisonDamage);
+      }
+      makeBurst(enemy.x, enemy.y, "rgba(255,255,255,0.55)");
+      if (enemy.hp <= 0) {
+        state.score += enemy.reward;
+        state.resources += Math.round(enemy.reward / 4);
+        makeBurst(enemy.x, enemy.y, "rgba(255,160,160,0.82)");
+        removeEnemy(enemy);
+        updateHud();
+      }
+    }
+
+    function updatePlants(delta) {
+      for (const placed of [...state.plants]) {
+        const plant = getPlantById(placed.plantId);
+        if (!plant) continue;
+
+        if (plant.role === "resource") {
+          placed.cooldown -= delta;
+          if (placed.cooldown <= 0) {
+            placed.cooldown = plant.rate;
+            makeDroplet(placed.x, placed.y - 26, "plant");
+          }
+          continue;
+        }
+
+        if (plant.role === "blocker") continue;
+
+        const target = getFrontEnemyAhead(placed.row, placed.x);
+        placed.cooldown -= delta;
+        if (target && placed.cooldown <= 0) {
+          placed.cooldown = plant.rate;
+          makeProjectile(placed, plant);
+        }
+      }
+    }
+
+    function updateProjectiles(delta) {
+      for (const projectile of [...state.projectiles]) {
+        projectile.x += projectile.speed * delta;
+        renderProjectile(projectile);
+
+        const rowEnemies = getEnemiesInRow(projectile.row);
+        const hitEnemy = rowEnemies.find((enemy) => !projectile.hitIds.has(enemy.id) && Math.abs(enemy.x - projectile.x) < 26);
+
+        if (hitEnemy) {
+          projectile.hitIds.add(hitEnemy.id);
+          damageEnemy(hitEnemy, projectile.damage, {
+            slowAmount: projectile.slowAmount,
+            slowDuration: projectile.slowDuration,
+            poisonDamage: projectile.poisonDamage,
+            poisonDuration: projectile.poisonDuration
+          });
+
+          if (projectile.splash > 0) {
+            for (const enemy of [...state.enemies]) {
+              const distance = Math.hypot(enemy.x - hitEnemy.x, enemy.y - hitEnemy.y);
+              if (enemy.id !== hitEnemy.id && distance <= projectile.splash) {
+                damageEnemy(enemy, Math.round(projectile.damage * 0.55));
+              }
+            }
+          }
+
+          projectile.hitsLeft -= 1;
+          projectile.x += 24;
+          if (projectile.hitsLeft <= 0) {
+            removeProjectile(projectile);
+            continue;
+          }
+        }
+
+        if (projectile.x > BOARD_W + 30) {
+          removeProjectile(projectile);
+        }
+      }
+    }
+
+    function updateEnemies(delta) {
+      for (const enemy of [...state.enemies]) {
+        if (enemy.poisonTimer > 0) {
+          enemy.poisonTimer -= delta;
+          enemy.hp -= (enemy.poisonDamage * delta) / 1000;
+          if (enemy.hp <= 0) {
+            state.score += enemy.reward;
+            state.resources += Math.round(enemy.reward / 4);
+            makeBurst(enemy.x, enemy.y, "rgba(255,160,160,0.82)");
+            removeEnemy(enemy);
+            updateHud();
+            continue;
+          }
+        }
+
+        if (enemy.slowTimer > 0) {
+          enemy.slowTimer -= delta;
+        } else {
+          enemy.slowAmount = 1;
+        }
+
+        const lanePlants = state.plants.filter((plant) => plant.row === enemy.row).sort((a, b) => a.x - b.x);
+        const blockingPlant = lanePlants.find((plant) => Math.abs(enemy.x - plant.x) < 52);
+
+        if (blockingPlant) {
+          blockingPlant.hp -= (enemy.dps * delta) / 1000;
+          renderPlacedPlant(blockingPlant);
+          if (blockingPlant.hp <= 0) {
+            removePlant(blockingPlant);
+          }
+        } else {
+          enemy.x -= enemy.speed * enemy.slowAmount * delta;
+        }
+
+        if (enemy.x < -30) {
+          endGame(false);
+          return;
+        }
+
+        renderEnemy(enemy);
+      }
+    }
+
+    function updateDroplets(delta) {
+      for (const droplet of [...state.droplets]) {
+        droplet.life -= delta;
+        if (droplet.source === "sky") {
+          droplet.y += droplet.vy * delta;
+          if (droplet.y > BOARD_H - 36) droplet.y = BOARD_H - 36;
+          renderDroplet(droplet);
+        }
+        if (droplet.life <= 0) {
+          removeDroplet(droplet);
+        }
+      }
+    }
+
+    function spawnScheduledEnemies() {
+      while (state.scheduleIndex < WAVE_SCHEDULE.length && state.elapsed >= WAVE_SCHEDULE[state.scheduleIndex].t) {
+        const entry = WAVE_SCHEDULE[state.scheduleIndex];
+        makeEnemy(entry.type, entry.row);
+        state.scheduleIndex += 1;
+      }
+    }
+
+    function maybeSpawnSkyDroplet(delta) {
+      state.skyDropletTimer += delta;
+      if (state.skyDropletTimer >= 6800) {
+        state.skyDropletTimer = 0;
+        makeDroplet(110 + Math.random() * (BOARD_W - 220), -20, "sky");
+      }
+    }
+
+    function maybeShowWaveTips() {
+      const thresholds = [6000, 30000, 56000, 83000];
+      for (let i = 0; i < thresholds.length; i += 1) {
+        if (state.elapsed >= thresholds[i] && state.tipIndex === i) {
+          showBanner(WAVE_TIPS[i], 4500);
+          state.tipIndex += 1;
+        }
+      }
+    }
+
+    function resetGame() {
+      state = {
+        resources: 175,
+        score: 0,
+        elapsed: 0,
+        skyDropletTimer: 0,
+        scheduleIndex: 0,
+        tipIndex: 0,
+        grid: new Map(),
+        plants: [],
+        enemies: [],
+        projectiles: [],
+        droplets: [],
+        paused: false,
+        over: false
+      };
+      selectedPlantId = "ulu";
+      lastFrame = 0;
+      buildBoard();
+      renderPalette();
+      resetInfoPanel();
+      updateHud();
+      showBanner("Level 1 begins. Protect the garden and use ʻUlu as your featured heavy-hitter.");
+    }
+
+    function openModal(html) {
+      modalCard.innerHTML = html;
+      modalBackdrop.classList.remove("hidden");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.add("hidden");
+      modalCard.innerHTML = "";
+    }
+
+    function openHelpModal() {
+      openModal(`
+        <h2>How to Play</h2>
+        <p>This is a single-level tower-defense game inspired by Plants vs. Zombies. Your goal is to stop invasive species from crossing the garden.</p>
+        <div class="notes-list">
+          <div class="source-item"><strong>1) Choose a plant</strong><br />Pick a plant card on the left. Each plant has a cost in <em>wai</em> and a different role.</div>
+          <div class="source-item"><strong>2) Place it on a tile</strong><br />Click an empty tile on the board to plant it. Use ʻIlima for extra wai, ʻAʻaliʻi as a blocker, and ʻUlu or Koa for heavier damage.</div>
+          <div class="source-item"><strong>3) Collect wai</strong><br />Click water droplets when they appear. Some plants also generate extra wai for you.</div>
+          <div class="source-item"><strong>4) Hover to learn</strong><br />Hover over plant cards, planted defenders, or invaders to read short ecological and cultural notes.</div>
+          <div class="source-item"><strong>5) Win condition</strong><br />Survive the scheduled waves and defeat the remaining invaders after the timer runs out.</div>
+        </div>
+        <h3 style="margin-top: 22px;">Ethics note built into the design</h3>
+        <p>This game uses Hawaiian plants as teachers, not just as random weapons. The blurbs stay short, the source tags stay visible, and the game distinguishes endemic and indigenous plants from canoe plants rather than flattening them into one category.</p>
+        <div class="modal-actions">
+          <button class="primary-btn" id="closeHelpBtn">Close</button>
+        </div>
+      `);
+      document.getElementById("closeHelpBtn").addEventListener("click", closeModal);
+    }
+
+    function openSourcesModal() {
+      const items = Object.entries(SOURCES).map(([tag, source]) => `
+        <div class="source-item">
+          <strong>${tag} — ${source.title}</strong>
+          <div>${source.note}</div>
+        </div>
+      `).join("");
+
+      openModal(`
+        <h2>Sources and citation notes</h2>
+        <p>This game uses short source tags like <strong>S1</strong> and <strong>S7</strong> inside the hover panel. You can use those tags on your poster, then turn them into full bibliography entries in whatever citation style your class needs.</p>
+        <div class="source-list">${items}</div>
+        <h3 style="margin-top: 22px;">What to customize for your own project</h3>
+        <div class="notes-list">
+          <div class="source-item"><strong>Featured plant</strong><br />This version already highlights ʻUlu as the featured plant for your project.</div>
+          <div class="source-item"><strong>Poster note</strong><br />You can say the game teaches through habitat, foodways, and ecological relationships rather than using Hawaiian plants only for amusement.</div>
+          <div class="source-item"><strong>Full bibliography</strong><br />Replace these short source labels with full citation formatting before you submit.</div>
+        </div>
+        <div class="modal-actions">
+          <button class="primary-btn" id="closeSourcesBtn">Close</button>
+        </div>
+      `);
+      document.getElementById("closeSourcesBtn").addEventListener("click", closeModal);
+    }
+
+    function openResultModal(victory) {
+      const title = victory ? "You protected the garden!" : "The invasive species broke through.";
+      const body = victory
+        ? "You cleared Level 1. Your defense showed how Hawaiian plants can teach about food systems, forests, drylands, and cultural use while invasive plants represent real ecological pressure."
+        : "Try again with a stronger opening. Start with ʻIlima for wai, add low-cost shooters, then place ʻUlu in a busy lane for heavier damage.";
+
+      openModal(`
+        <h2>${title}</h2>
+        <p>${body}</p>
+        <div class="source-item">
+          <strong>Final score</strong><br />
+          Wai left: ${Math.floor(state.resources)}<br />
+          Score: ${Math.floor(state.score)}<br />
+          Time survived: ${formatTime(state.elapsed)}
+        </div>
+        <div class="source-item" style="margin-top: 12px;">
+          <strong>Poster-ready ethics explanation</strong><br />
+          This game uses Hawaiian plants as teachers, not just weapons. Hover blurbs connect each plant to habitat, foodways, forest roles, or practical uses; invasive plants are included because they represent real ecological threats in Hawaiʻi. The design also keeps citations visible and avoids presenting cultural knowledge as random decoration.
+        </div>
+        <div class="modal-actions">
+          <button class="primary-btn" id="playAgainBtn">Play Again</button>
+          <button class="secondary-btn ghost-btn" id="viewSourcesBtn">View Sources</button>
+          <button class="secondary-btn ghost-btn" id="closeResultBtn">Close</button>
+        </div>
+      `);
+
+      document.getElementById("playAgainBtn").addEventListener("click", () => {
+        closeModal();
+        resetGame();
+      });
+      document.getElementById("viewSourcesBtn").addEventListener("click", openSourcesModal);
+      document.getElementById("closeResultBtn").addEventListener("click", closeModal);
+    }
+
+    function endGame(victory) {
+      if (!state || state.over) return;
+      state.over = true;
+      state.paused = true;
+      openResultModal(victory);
+    }
+
+    function togglePause() {
+      if (!state || state.over) return;
+      state.paused = !state.paused;
+      updateHud();
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, start, duration, volume = 0.03, type = "triangle") {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.04);
+    }
+
+    function startMusic() {
+      if (musicTimer) return;
+      const melody = [329.63, 392.0, 440.0, 392.0, 329.63, 293.66, 261.63, 293.66];
+      const bass = [164.81, 196.0, 146.83, 196.0];
+      let step = 0;
+      musicTimer = window.setInterval(() => {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime + 0.03;
+        playTone(melody[step % melody.length], now, 0.34, 0.03, "triangle");
+        playTone(melody[(step + 2) % melody.length] / 2, now + 0.12, 0.24, 0.015, "sine");
+        if (step % 2 === 0) {
+          playTone(bass[(step / 2) % bass.length], now, 0.56, 0.02, "sine");
+        }
+        step += 1;
+      }, 420);
+    }
+
+    function stopMusic() {
+      if (musicTimer) {
+        window.clearInterval(musicTimer);
+        musicTimer = null;
+      }
+    }
+
+    function toggleMusic(force) {
+      ensureAudio();
+      if (typeof force === "boolean") {
+        musicOn = force;
+      } else {
+        musicOn = !musicOn;
+      }
+      if (musicOn) {
+        startMusic();
+        musicBtn.textContent = "Music: On";
+      } else {
+        stopMusic();
+        musicBtn.textContent = "Music: Off";
+      }
+    }
+
+    function startGame() {
+      titleScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+      resetGame();
+      ensureAudio();
+      if (!musicOn) toggleMusic(true);
+      if (!animationStarted) {
+        animationStarted = true;
+        window.requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function restartGame() {
+      if (!gameScreen.classList.contains("hidden")) {
+        resetGame();
+      }
+    }
+
+    function gameLoop(timestamp) {
+      if (!animationStarted) return;
+      if (!state) {
+        window.requestAnimationFrame(gameLoop);
+        return;
+      }
+
+      if (!lastFrame) lastFrame = timestamp;
+      const delta = Math.min(40, timestamp - lastFrame);
+      lastFrame = timestamp;
+
+      if (!state.paused && !state.over) {
+        state.elapsed += delta;
+        spawnScheduledEnemies();
+        maybeSpawnSkyDroplet(delta);
+        maybeShowWaveTips();
+        updatePlants(delta);
+        updateProjectiles(delta);
+        updateEnemies(delta);
+        updateDroplets(delta);
+        updateHud();
+
+        if (state.elapsed >= LEVEL_DURATION && state.scheduleIndex >= WAVE_SCHEDULE.length && state.enemies.length === 0) {
+          endGame(true);
+        }
+      }
+
+      window.requestAnimationFrame(gameLoop);
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startGame);
+    document.getElementById("helpBtn").addEventListener("click", openHelpModal);
+    document.getElementById("sourcesBtn").addEventListener("click", openSourcesModal);
+    document.getElementById("topSourcesBtn").addEventListener("click", openSourcesModal);
+    document.getElementById("restartBtn").addEventListener("click", restartGame);
+    musicBtn.addEventListener("click", () => toggleMusic());
+    pauseBtn.addEventListener("click", togglePause);
+
+    modalBackdrop.addEventListener("click", (event) => {
+      if (event.target === modalBackdrop) closeModal();
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key.toLowerCase() === "m") toggleMusic();
+      if (event.key.toLowerCase() === "p") togglePause();
+      if (event.key === "Escape") closeModal();
+    });
+
+    renderPalette();
+  </script>
+</body>
+</html>
